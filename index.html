@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChristianTube — Filtered Study Feed</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <button id="menuToggleBtn" class="menu-toggle" type="button" aria-label="Open menu">☰ Menu</button>
+
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <h2>ChristianTube</h2>
+        <button id="closeSidebarBtn" class="close-sidebar" type="button" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" type="button" data-view="homeView">🏠 Feed / Search</button>
+        <button class="nav-item" type="button" data-view="chosenView">✨ Chosen Content</button>
+        <button class="nav-item" type="button" data-view="favoritesView">⭐ Favorites</button>
+        <button class="nav-item" type="button" data-view="historyView">🕘 Recently Viewed</button>
+        <button class="nav-item" type="button" data-view="limitsView">⏳ Limitations</button>
+        <button class="nav-item" type="button" data-view="trackingView">📊 Tracking</button>
+      </nav>
+
+      <div class="sidebar-timer">
+        <small>Today's Watch Time</small>
+        <div id="sidebarTodayTime">0m 0s</div>
+        <div id="sidebarLimitStatus" class="limit-badge">No limit set</div>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="main-content">
+      <!-- Video Player (shared across all views) -->
+      <div id="playerContainer" class="hidden">
+        <button id="closePlayerBtn" type="button">✕ Close Video</button>
+        <div class="video-wrapper">
+          <iframe
+            id="ytPlayer"
+            title="ChristianTube Video Player"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <div class="player-bar">
+          <h2 id="nowPlayingTitle"></h2>
+          <button id="favoriteCurrentBtn" type="button" class="secondary-btn">☆ Save to Favorites</button>
+        </div>
+      </div>
+
+      <!-- Limit Reached Banner -->
+      <div id="limitOverlay" class="limit-overlay hidden">
+        <h2>Daily Screen Time Limit Reached</h2>
+        <p id="limitOverlayMsg">You have reached your daily watch time limit for today.</p>
+        <button id="goToLimitsBtn" type="button">Adjust Limitations</button>
+      </div>
+
+      <!-- 1. HOME / SEARCH VIEW -->
+      <section id="homeView" class="view-section">
+        <header>
+          <h1>ChristianTube</h1>
+          <p class="subtitle">Filtered Christian & Scripture Study Feed</p>
+
+          <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Search (e.g. Romans 8, prayer, grace)..." />
+            <button id="searchBtn" type="button">Search</button>
+            <button class="chip" type="button" onclick="loadSuggestedFeed()">↻ New Suggestions</button>
+          </div>
+
+          <div class="quick-filters">
+            <div class="duration-toggle">
+              <button class="dur-btn active" type="button" data-duration="medium">Medium (4–20 min)</button>
+              <button class="dur-btn" type="button" data-duration="long">Full Sermons (20+ min)</button>
+            </div>
+            <button class="chip" type="button" data-query="Bible study">Bible Study</button>
+            <button class="chip" type="button" data-query="Scripture sermon">Sermons</button>
+            <button class="chip" type="button" data-query="Bible teacher exposition">Bible Teachers</button>
+            <button class="chip" type="button" data-query="Christian worship music">Worship</button>
+          </div>
+
+          <div class="url-checker">
+            <input type="text" id="urlInput" placeholder="Paste a YouTube URL to check & watch..." />
+            <button id="checkUrlBtn" type="button">Check & Play</button>
+          </div>
+        </header>
+
+        <p id="statusMsg"></p>
+        <div id="results"></div>
+      </section>
+
+      <!-- 2. CHOSEN CONTENT VIEW -->
+      <section id="chosenView" class="view-section hidden">
+        <h2>Chosen Content</h2>
+        <p class="subtitle">Pastors, teachers, churches, and channels you trust and follow.</p>
+        <div class="teacher-form">
+          <select id="teacherTypeInput" aria-label="Type">
+            <option value="Pastor / Teacher">Pastor / Teacher</option>
+            <option value="Church">Church</option>
+            <option value="Channel">Channel</option>
+          </select>
+          <input type="text" id="teacherNameInput" placeholder="Name (e.g. Genesis Apologetics, C.S. Lewis)" />
+          <input type="text" id="teacherChurchInput" placeholder="Church / Ministry (optional)" />
+<input type="text" id="teacherChannelIdInput" placeholder="Channel ID (starts with UC... optional)" />
+          <button id="addTeacherBtn" type="button">+ Add</button>
+        </div>
+        <div id="directoryGrid" class="directory-grid"></div>
+      </section>
+
+      <!-- 3. FAVORITES VIEW -->
+      <section id="favoritesView" class="view-section hidden">
+        <div class="view-header">
+          <div>
+            <h2>Favorites</h2>
+            <p class="subtitle">Videos saved to watch later.</p>
+          </div>
+        </div>
+        <div id="favoritesGrid" class="video-grid"></div>
+      </section>
+
+      <!-- 4. RECENTLY VIEWED VIEW -->
+      <section id="historyView" class="view-section hidden">
+        <div class="view-header">
+          <div>
+            <h2>Recently Viewed</h2>
+            <p class="subtitle">Your previously watched videos.</p>
+          </div>
+          <button id="clearHistoryBtn" type="button" class="secondary-btn">Clear History</button>
+        </div>
+        <div id="historyGrid" class="video-grid"></div>
+      </section>
+
+      <!-- 5. LIMITATIONS VIEW -->
+      <section id="limitsView" class="view-section hidden">
+        <h2>Limitations</h2>
+        <p class="subtitle">Set a daily screen time limit for watching content in the app.</p>
+        <div class="settings-card">
+          <label for="dailyLimitInput">Daily watch limit (minutes, 0 = no limit):</label>
+          <div class="limit-input-row">
+            <input type="number" id="dailyLimitInput" min="0" max="600" placeholder="e.g. 60" />
+            <button id="saveLimitBtn" type="button">Save Limit</button>
+          </div>
+          <p id="limitSavedMsg" class="status-note"></p>
+        </div>
+      </section>
+
+      <!-- 6. TRACKING VIEW -->
+      <section id="trackingView" class="view-section hidden">
+        <h2>Tracking Reports</h2>
+        <p class="subtitle">Your watch time summary (week starts Sunday; month starts the 1st).</p>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Today</span>
+            <strong id="statToday" class="stat-value">0m 0s</strong>
+            <small id="statTodayDate"></small>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">This Week</span>
+            <strong id="statWeek" class="stat-value">0m 0s</strong>
+            <small id="statWeekRange"></small>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">This Month</span>
+            <strong id="statMonth" class="stat-value">0m 0s</strong>
+            <small id="statMonthRange"></small>
+          </div>
+        </div>
+
+        <h3 style="margin-top:20px;">Daily Breakdown (This Week: Sun–Sat)</h3>
+        <div id="weeklyBreakdown" class="breakdown-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
